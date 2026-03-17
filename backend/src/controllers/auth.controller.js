@@ -7,9 +7,6 @@ const signToken = (id) =>
 // Telegram orqali login — superuser avtomatik belgilanadi
 exports.telegramAuth = async (req, res) => {
   const { telegramId, firstName, lastName, username } = req.body;
-  if (!telegramId || !firstName) {
-    return res.status(400).json({ message: 'telegramId va firstName majburiy' });
-  }
 
   const superuserIds = (process.env.SUPERUSER_TELEGRAM_IDS || '')
     .split(',')
@@ -25,7 +22,7 @@ exports.telegramAuth = async (req, res) => {
       role: isSuperuser ? 'superuser' : 'student',
     });
   } else {
-    // Agar env ga qo'shilgan bo'lsa — rolni yangilash
+    // SHART: mavjud foydalanuvchini ham yangilash
     const isSuperuser = superuserIds.includes(telegramId);
     if (isSuperuser && user.role !== 'superuser') {
       user.role = 'superuser';

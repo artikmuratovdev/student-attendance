@@ -1,0 +1,22 @@
+{
+  "name": "student-attendance",
+  "version": "1.0.0",
+  "description": "Talabalarni ro'yxatdan o'tkazish uchun next level platforma",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "bot",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:bot\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:bot": "npm run dev --workspace=bot",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
+    "install:all": "npm install && npm install --workspace=backend && npm install --workspace=bot && npm install --workspace=frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

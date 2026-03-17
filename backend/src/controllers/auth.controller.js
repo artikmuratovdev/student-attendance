@@ -13,19 +13,22 @@ exports.telegramAuth = async (req, res) => {
     .map(id => id.trim())
     .filter(Boolean);
 
+  const isSuperuser = superuserIds.includes(telegramId);
+
   let user = await User.findOne({ telegramId });
 
   if (!user) {
-    const isSuperuser = superuserIds.includes(telegramId);
     user = await User.create({
       telegramId, firstName, lastName, username,
       role: isSuperuser ? 'superuser' : 'student',
     });
   } else {
-    // SHART: mavjud foydalanuvchini ham yangilash
-    const isSuperuser = superuserIds.includes(telegramId);
+    // role yo'q bo'lsa YOKI superuser bo'lishi kerak bo'lsa — yangilash
     if (isSuperuser && user.role !== 'superuser') {
       user.role = 'superuser';
+      await user.save();
+    } else if (!user.role) {
+      user.role = 'student';
       await user.save();
     }
   }

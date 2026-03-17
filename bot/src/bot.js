@@ -538,22 +538,9 @@ bot.on('text', async (ctx) => {
     return ctx.reply('Bekor qilindi.', getMenu(ctx.session.user?.role));
   }
 
-  // ── O'qituvchi kodi ──
-  if (state === 'awaiting_teacher_code') {
-    ctx.session.state = null;
-    try {
-      const { user } = await api.setRole(ctx.session.token, 'teacher', text.trim());
-      ctx.session.user = user;
-      ctx.session._roleChosen = true;
-      return ctx.replyWithHTML(
-        `✅ Tabriklaymiz! Siz <b>o'qituvchi</b> sifatida ro'yxatdan o'tdingiz!`,
-        teacherMenu()
-      );
-    } catch (err) {
-      const msg = err.response?.data?.message || 'Xatolik yuz berdi';
-      return ctx.reply(`❌ ${msg}\n\nQayta urinish: /role`, studentMenu());
-    }
-  }
+  
+
+
 
   // ── 1-qadam: dars nomi ──
   if (state === 'awaiting_title') {
@@ -615,6 +602,23 @@ bot.on('text', async (ctx) => {
       ctx.session.draft = null;
       await ctx.telegram.deleteMessage(ctx.chat.id, loadMsg.message_id).catch(() => {});
       return ctx.reply('❌ Sessiya yaratishda xatolik yuz berdi.', getMenu(ctx.session.user?.role));
+    }
+  }
+
+    // ── O'qituvchi kodi ──
+  if (state === 'awaiting_teacher_code') {
+    ctx.session.state = null;
+    try {
+      const { user } = await api.setRole(ctx.session.token, 'teacher', text.trim());
+      ctx.session.user = user;
+      ctx.session._roleChosen = true;
+      return ctx.replyWithHTML(
+        `✅ Tabriklaymiz! Siz <b>o'qituvchi</b> sifatida ro'yxatdan o'tdingiz!`,
+        teacherMenu()
+      );
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Xatolik yuz berdi';
+      return ctx.reply(`❌ ${msg}\n\nQayta urinish: /role`, studentMenu());
     }
   }
 });

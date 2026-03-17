@@ -7,6 +7,9 @@ const OTP_TTL = 30; // seconds
 
 // Yangi sessiya yaratish
 exports.createSession = async (req, res) => {
+  console.log('createSession chaqirildi:', req.body);
+  console.log('user:', req.user?._id);
+  
   const { title, subject, room, group } = req.body;
   const otp = generateOTP();
   const token = generateToken();

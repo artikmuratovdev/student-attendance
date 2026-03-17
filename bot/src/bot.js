@@ -10,6 +10,24 @@ bot.use(session({
   defaultSession: () => ({ token: null, user: null, state: null, draft: null })
 }));
 
+bot.use(async (ctx, next) => {
+  if (!ctx.from) return next();
+  try {
+    const { id, first_name, last_name, username } = ctx.from;
+    const { token, user } = await api.telegramAuth({
+      telegramId: String(id),
+      firstName:  first_name,
+      lastName:   last_name || '',
+      username:   username  || '',
+    });
+    ctx.session.token = token;
+    ctx.session.user  = user;
+  } catch (err) {
+    console.error('Auto-auth error:', err.message);
+  }
+  return next();
+});
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function makeWebAppUrl(path, token, extra = {}) {
   const params = new URLSearchParams({ token, ...extra });
@@ -417,6 +435,7 @@ bot.hears('❌ Bekor qilish', async (ctx) => {
   ctx.session.state = null;
   ctx.session.draft = null;
   const role = ctx.session.user?.role;
+  console.log('Bekor qilish — role:', role);
   return ctx.reply('Bekor qilindi.', getMenu(role));
 });
 

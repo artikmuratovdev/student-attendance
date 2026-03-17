@@ -2,17 +2,21 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
-  telegramId: { type: String, unique: true, sparse: true },
-  firstName: { type: String, required: true },
-  lastName: { type: String },
-  username: { type: String },
-  email: { type: String, unique: true, sparse: true },
+  telegramId:   { type: String, unique: true, sparse: true },
+  firstName:    { type: String, required: true },
+  lastName:     { type: String, default: '' },
+  username:     { type: String, default: '' },
+  email:        { type: String, unique: true, sparse: true },
   passwordHash: { type: String },
-  role: { type: String, enum: ['superuser', 'teacher', 'student'], default: 'student' },
+  role: {
+    type:    String,
+    enum:    ['superuser', 'teacher', 'student'],
+    default: 'student',
+  },
   studentId: { type: String },
-  group: { type: String },
-  avatar: { type: String },
-  isActive: { type: Boolean, default: true },
+  group:     { type: String },
+  avatar:    { type: String },
+  isActive:  { type: Boolean, default: true },
 }, { timestamps: true });
 
 userSchema.methods.comparePassword = async function (password) {

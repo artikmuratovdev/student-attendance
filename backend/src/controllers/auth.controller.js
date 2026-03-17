@@ -6,34 +6,60 @@ const signToken = (id) =>
 
 // Telegram orqali login — superuser avtomatik belgilanadi
 exports.telegramAuth = async (req, res) => {
-  const { telegramId, firstName, lastName, username } = req.body;
+  try {
+    const { telegramId, firstName, lastName, username } = req.body;
 
-  const superuserIds = (process.env.SUPERUSER_TELEGRAM_IDS || '')
-    .split(',')
-    .map(id => id.trim())
-    .filter(Boolean);
+    console.log('=== telegramAuth ===');
+    console.log('body:', req.body);
 
-  const isSuperuser = superuserIds.includes(telegramId);
-
-  let user = await User.findOne({ telegramId });
-
-  if (!user) {
-    user = await User.create({
-      telegramId, firstName, lastName, username,
-      role: isSuperuser ? 'superuser' : 'student',
-    });
-  } else {
-    // role yo'q bo'lsa YOKI superuser bo'lishi kerak bo'lsa — yangilash
-    if (isSuperuser && user.role !== 'superuser') {
-      user.role = 'superuser';
-      await user.save();
-    } else if (!user.role) {
-      user.role = 'student';
-      await user.save();
+    if (!telegramId || !firstName) {
+      return res.status(400).json({ message: 'telegramId va firstName majburiy' });
     }
-  }
 
-  res.json({ token: signToken(user._id), user });
+    const superuserIds = (process.env.SUPERUSER_TELEGRAM_IDS || '')
+      .split(',')
+      .map(id => id.trim())
+      .filter(Boolean);
+
+    console.log('superuserIds:', superuserIds);
+    console.log('isSuperuser:', superuserIds.includes(telegramId));
+
+    let user = await User.findOne({ telegramId });
+    console.log('Mavjud user:', user ? user.role : 'topilmadi');
+
+    if (!user) {
+      const isSuperuser = superuserIds.includes(telegramId);
+      user = await User.create({
+        telegramId,
+        firstName,
+        lastName:  lastName  || '',
+        username:  username  || '',
+        role: isSuperuser ? 'superuser' : 'student',
+      });
+      console.log('Yangi user yaratildi:', user.role);
+    } else {
+      const isSuperuser = superuserIds.includes(telegramId);
+      if (isSuperuser && user.role !== 'superuser') {
+        user.role = 'superuser';
+        await user.save();
+        console.log('Role superuser ga yangilandi');
+      } else if (!isSuperuser && user.role === 'superuser') {
+        user.role = 'student';
+        await user.save();
+        console.log('Role student ga qaytarildi');
+      }
+    }
+
+    const token = signToken(user._id);
+    console.log('Token yaratildi, role:', user.role);
+
+    return res.json({ token, user });
+
+  } catch (err) {
+    console.error('telegramAuth xatosi:', err.message);
+    console.error(err.stack);
+    return res.status(500).json({ message: err.message });
+  }
 };
 
 exports.register = async (req, res) => {

@@ -30,6 +30,8 @@ app.use('/api/sessions', sessionRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/users', userRoutes);
 
+app.get('/',(req,res) => {res.json({ status: 'ok', ts: Date.now() })})
+
 // Health check
 app.get('/health', (req, res) => res.json({ status: 'ok', ts: Date.now() }));
 

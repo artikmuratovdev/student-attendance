@@ -17,10 +17,17 @@ const protect = async (req, res, next) => {
 };
 
 const teacherOnly = (req, res, next) => {
-  if (req.user?.role !== 'teacher') {
+  if (!['teacher', 'superuser'].includes(req.user?.role)) {
     return res.status(403).json({ message: 'Faqat o\'qituvchilar uchun' });
   }
   next();
 };
 
-module.exports = { protect, teacherOnly };
+const superuserOnly = (req, res, next) => {
+  if (req.user?.role !== 'superuser') {
+    return res.status(403).json({ message: 'Faqat superuser uchun' });
+  }
+  next();
+};
+
+module.exports = { protect, teacherOnly, superuserOnly };

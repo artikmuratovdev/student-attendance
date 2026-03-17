@@ -8,7 +8,7 @@ const userSchema = new mongoose.Schema({
   username: { type: String },
   email: { type: String, unique: true, sparse: true },
   passwordHash: { type: String },
-  role: { type: String, enum: ['teacher', 'student'], default: 'student' },
+  role: { type: String, enum: ['superuser', 'teacher', 'student'], default: 'student' },
   studentId: { type: String },
   group: { type: String },
   avatar: { type: String },

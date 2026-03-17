@@ -10,8 +10,7 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String },
   role: {
     type:    String,
-    enum:    ['superuser', 'teacher', 'student'],
-    default: 'student',
+    enum:    ['superuser', 'teacher', 'student']
   },
   studentId: { type: String },
   group:     { type: String },

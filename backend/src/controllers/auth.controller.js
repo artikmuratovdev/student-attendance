@@ -9,9 +9,6 @@ exports.telegramAuth = async (req, res) => {
   try {
     const { telegramId, firstName, lastName, username } = req.body;
 
-    console.log('=== telegramAuth ===');
-    console.log('body:', req.body);
-
     if (!telegramId || !firstName) {
       return res.status(400).json({ message: 'telegramId va firstName majburiy' });
     }
@@ -21,43 +18,46 @@ exports.telegramAuth = async (req, res) => {
       .map(id => id.trim())
       .filter(Boolean);
 
-    console.log('superuserIds:', superuserIds);
-    console.log('isSuperuser:', superuserIds.includes(telegramId));
+    const isSuperuser = superuserIds.includes(telegramId);
 
     let user = await User.findOne({ telegramId });
-    console.log('Mavjud user:', user ? user.role : 'topilmadi');
 
     if (!user) {
-      const isSuperuser = superuserIds.includes(telegramId);
+      // Yangi foydalanuvchi — role aniq belgilanadi
       user = await User.create({
         telegramId,
         firstName,
-        lastName:  lastName  || '',
-        username:  username  || '',
+        lastName:  lastName || '',
+        username:  username || '',
         role: isSuperuser ? 'superuser' : 'student',
       });
-      console.log('Yangi user yaratildi:', user.role);
     } else {
-      const isSuperuser = superuserIds.includes(telegramId);
+      // Mavjud foydalanuvchi — superuser tekshiruvi
+      let changed = false;
+
       if (isSuperuser && user.role !== 'superuser') {
         user.role = 'superuser';
-        await user.save();
-        console.log('Role superuser ga yangilandi');
-      } else if (!isSuperuser && user.role === 'superuser') {
-        user.role = 'student';
-        await user.save();
-        console.log('Role student ga qaytarildi');
+        changed = true;
       }
+
+      if (!isSuperuser && user.role === 'superuser') {
+        user.role = 'student';
+        changed = true;
+      }
+
+      // Role umuman yo'q bo'lsa
+      if (!user.role) {
+        user.role = 'student';
+        changed = true;
+      }
+
+      if (changed) await user.save();
     }
 
-    const token = signToken(user._id);
-    console.log('Token yaratildi, role:', user.role);
-
-    return res.json({ token, user });
+    return res.json({ token: signToken(user._id), user });
 
   } catch (err) {
     console.error('telegramAuth xatosi:', err.message);
-    console.error(err.stack);
     return res.status(500).json({ message: err.message });
   }
 };

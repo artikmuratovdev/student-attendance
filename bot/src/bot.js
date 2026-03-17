@@ -12,19 +12,50 @@ bot.use(session({
 
 bot.use(async (ctx, next) => {
   if (!ctx.from) return next();
+
   try {
     const { id, first_name, last_name, username } = ctx.from;
+
     const { token, user } = await api.telegramAuth({
       telegramId: String(id),
       firstName:  first_name,
-      lastName:   last_name || '',
-      username:   username  || '',
+      lastName:   last_name  || '',
+      username:   username   || '',
     });
+
+    const superuserIds = (process.env.SUPERUSER_TELEGRAM_IDS || '')
+      .split(',')
+      .map(sid => sid.trim())
+      .filter(Boolean);
+
+    const isSuperuser = superuserIds.includes(String(id));
+
+    // Yangi object — to'g'ridan role ni belgilaymiz
     ctx.session.token = token;
-    ctx.session.user  = user;
+    ctx.session.user  = {
+      ...user,
+      role: isSuperuser ? 'superuser' : user.role,
+    };
+
+    console.log('Final role:', ctx.session.user.role); // debug
+
   } catch (err) {
     console.error('Auto-auth error:', err.message);
+
+    const superuserIds = (process.env.SUPERUSER_TELEGRAM_IDS || '')
+      .split(',')
+      .map(sid => sid.trim())
+      .filter(Boolean);
+
+    if (superuserIds.includes(String(ctx.from.id))) {
+      ctx.session.user = {
+        telegramId: String(ctx.from.id),
+        firstName:  ctx.from.first_name,
+        role:       'superuser',
+      };
+    }
   }
+
   return next();
 });
 
@@ -81,11 +112,10 @@ function getMenu(role) {
 
 // ─── /start ──────────────────────────────────────────────────────────────────
 bot.start(async (ctx) => {
-  const ok = await ensureAuth(ctx);
-  if (!ok) return;
+  // ensureAuth chaqirmaymiz — bot.use allaqachon user ni to'ldirgan
   const { user } = ctx.session;
+  if (!user) return ctx.reply('❌ Xatolik, qayta /start yuboring.');
 
-  // Faqat oddiy talabalar rol tanlaydi
   if (user.role === 'student') {
     return ctx.replyWithHTML(
       `👋 Salom, <b>${ctx.from.first_name}</b>!\n\n` +
@@ -95,16 +125,15 @@ bot.start(async (ctx) => {
         reply_markup: {
           inline_keyboard: [[
             { text: '🎒 Talaba',        callback_data: 'role:student'  },
-            { text: '👨‍🏫 O\'qituvchi', callback_data: 'role:teacher' },
+            { text: "👨‍🏫 O'qituvchi", callback_data: 'role:teacher' },
           ]],
         },
       }
     );
   }
 
-  // O'qituvchi va superuser — to'g'ridan menyuga
   const roleLabel =
-    user.role === 'superuser' ? '👑 Superuser' : '👨‍🏫 O\'qituvchi';
+    user.role === 'superuser' ? '👑 Superuser' : "👨‍🏫 O'qituvchi";
 
   return ctx.replyWithHTML(
     `👋 Salom, <b>${ctx.from.first_name}</b>!\n\n` +
@@ -260,8 +289,7 @@ bot.on('inline_query', async (ctx) => {
 
 // ─── O'qituvchi: Yangi sessiya ────────────────────────────────────────────────
 bot.hears('📋 Yangi sessiya', async (ctx) => {
-  const ok = await ensureAuth(ctx);
-  if (!ok) return;
+  if (!ctx.session.user) return ctx.reply('❌ /start yuboring.');
 
   if (!['teacher', 'superuser'].includes(ctx.session.user?.role)) {
     return ctx.reply('⛔ Bu funksiya faqat o\'qituvchilar uchun.\n\nRolni o\'zgartirish: /role');
